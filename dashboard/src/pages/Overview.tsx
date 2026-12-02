@@ -40,7 +40,7 @@ export default function Overview() {
         <Annunciator open={open} now={now} />
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_26rem]">
         <TrafficChart data={hourly.data ?? []} />
         <LiveFeed />
       </div>

@@ -42,13 +42,14 @@ export default function LiveFeed() {
             {DEMO ? 'Waiting for the first event…' : 'The live stream arrives with the analyzer service.'}
           </p>
         ) : (
-          <ol className="readout text-xs">
+          // subgrid keeps the columns aligned across rows while each column sizes to its widest entry
+          <ol className="readout grid grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2.5 text-xs">
             {rows.map((r) => {
               const [label, tone] = EVENT_STYLE[r.type];
               return (
-                <li key={r.id} className="grid grid-cols-[auto_6rem_minmax(0,1fr)_2.5rem] gap-3 border-b border-rule px-3 py-1.5 motion-safe:animate-flash">
+                <li key={r.id} className="col-span-4 grid grid-cols-subgrid border-b border-rule px-3 py-1.5 motion-safe:animate-flash">
                   <time className="text-dim" dateTime={r.at}>{clock(r.at)}</time>
-                  <span className={tone}>{label}</span>
+                  <span className={`whitespace-nowrap ${tone}`}>{label}</span>
                   <span className="truncate text-legend-2">
                     {r.clientIp}
                     <span className="text-dim"> {r.users.length > 1 ? `${r.users.length} accounts` : r.users[0]}</span>
