@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+/* Console palette: deep slate ground, one cobalt accent, severity colours kept apart from the accent */
+@theme {
+  --color-bg: #0b1016;
+  --color-panel: #121922;
+  --color-line: #223040;
+  --color-fg: #dce4ec;
+  --color-muted: #8a99a8;
+  --color-accent: #6ea8fe;
+  --color-crit: #f0605a;
+  --color-high: #f2994a;
+  --color-med: #e2c14b;
+  --color-low: #6cc28e;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  :root { color-scheme: dark; }
+  body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+  button:not(:disabled) { cursor: pointer; }
+}

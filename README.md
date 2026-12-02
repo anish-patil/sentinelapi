@@ -2,7 +2,7 @@
 
 An AI-assisted API security monitor built with Spring Boot. It watches login and API traffic, detects common attacks such as credential stuffing, JWT replay and token tampering, revokes compromised tokens automatically, and uses an LLM to write a plain-English summary of each incident.
 
-> **Status: in progress.** The auth service is built and tested. The gateway, analyzer and AI layer are next.
+> **Status: in progress.** The auth service and the React console are built and tested. The console runs on sample data until the gateway, analyzer and AI layer are built.
 
 ## Architecture
 
@@ -25,6 +25,19 @@ An AI-assisted API security monitor built with Spring Boot. It watches login and
 | `auth-service` | Register and log in, issue RS256 JWTs, publish auth events to Kafka, expose JWKS | Done, 7 tests passing |
 | `gateway` | Validate tokens, enforce the Redis denylist, publish request events | Not started |
 | `analyzer` | Detect attack patterns, store incidents, revoke tokens, LLM summaries | Not started |
+| `dashboard` | React console: live attack feed, incidents with AI summaries, blocklist, JWT sign-in | Done on sample data, 6 tests passing |
+
+## Dashboard
+
+A React and TypeScript console for the analyst on call.
+
+- **Overview:** open incidents, active blocks, a 24-hour attack chart and a live event feed.
+- **Incidents:** filter by severity, status, IP or username. Each incident shows the AI summary, the facts and the automatic response.
+- **Response actions:** unblock an IP, revoke a token or resolve an incident. TanStack Query refetches everything an action touches.
+- **Blocklist:** blocked IPs and revoked tokens with a live countdown to when their Redis TTL lifts them.
+- **Sign-in:** against auth-service. The token is held in memory only, never in localStorage, and the session ends when the token expires.
+
+It runs in demo mode with sample data by default. Set `VITE_DEMO=false` to sign in against the real auth-service through the Vite dev proxy.
 
 ## Security decisions in the auth service
 
@@ -50,13 +63,23 @@ curl -X POST localhost:8081/auth/login -H "Content-Type: application/json" -d '{
 curl localhost:8081/auth/me -H "Authorization: Bearer <accessToken>"
 ```
 
+Dashboard (Node 20 or later):
+
+```bash
+cd dashboard
+npm install
+npm run dev        # http://localhost:5173, demo account is prefilled
+```
+
 ## Tests
 
 ```bash
-cd auth-service
-./mvnw test
+cd auth-service && ./mvnw test
+cd dashboard && npm test
 ```
 
 ## Tech stack
 
-Java 21, Spring Boot 4.1, Spring Security (OAuth2 resource server, Nimbus JOSE), Spring Data JPA, PostgreSQL, Apache Kafka, Redis, Spring AI with Ollama, Docker Compose, JUnit 5, Mockito.
+**Backend:** Java 21, Spring Boot 4.1, Spring Security (OAuth2 resource server, Nimbus JOSE), Spring Data JPA, PostgreSQL, Apache Kafka, Redis, Spring AI with Ollama, Docker Compose, JUnit 5, Mockito.
+
+**Frontend:** React 19, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, Recharts, Vitest, React Testing Library.
