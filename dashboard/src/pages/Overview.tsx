@@ -1,45 +1,56 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../api';
-import AttackChart from '../components/AttackChart';
+import Annunciator from '../components/Annunciator';
 import IncidentTable from '../components/IncidentTable';
 import LiveFeed from '../components/LiveFeed';
+import TrafficChart from '../components/TrafficChart';
+import { useNow } from '../ui';
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export default function Overview() {
   const incidents = useQuery({ queryKey: ['incidents'], queryFn: api.incidents });
   const blocks = useQuery({ queryKey: ['blocks'], queryFn: api.blocks });
   const hourly = useQuery({ queryKey: ['hourly'], queryFn: api.hourly });
-  const open = incidents.data?.filter((i) => i.status === 'open');
+  const now = useNow(15_000);
 
-  const stats = [
-    { label: 'Open incidents', value: open?.length },
-    { label: 'Critical and open', value: open?.filter((i) => i.severity === 'critical').length, tone: 'text-crit' },
-    { label: 'Active blocks', value: blocks.data?.length },
-    { label: 'Failed logins this hour', value: hourly.data?.at(-1)?.failedLogins },
-  ];
+  const open = incidents.data?.filter((i) => i.status === 'open') ?? [];
+  const critical = open.filter((i) => i.severity === 'critical').length;
+  const headline = incidents.isPending
+    ? 'Reading incidents…'
+    : critical
+      ? `${plural(critical, 'critical incident')} open`
+      : open.length
+        ? `${plural(open.length, 'incident')} open`
+        : 'All clear';
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-xl font-semibold">Overview</h1>
-      <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map((s) => (
-          <div key={s.label} className="rounded-xl border border-line bg-panel p-4">
-            <dt className="text-sm text-muted">{s.label}</dt>
-            <dd className={`mt-1 font-mono text-2xl tabular-nums ${s.value ? (s.tone ?? '') : ''}`}>{s.value ?? '–'}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <AttackChart data={hourly.data ?? []} />
+    <div className="space-y-10">
+      <section aria-labelledby="posture" className="space-y-5">
+        <div>
+          <p className="engraved text-dim">Threat posture</p>
+          <h1 id="posture" className={`mt-1.5 text-2xl font-semibold tracking-[-0.01em] ${critical ? 'text-warning-ink' : 'text-legend'}`}>
+            {headline}
+          </h1>
+          <p className="readout mt-1.5 text-xs text-dim">
+            {blocks.data ? plural(blocks.data.length, 'active block') : '–'} · {hourly.data?.at(-1)?.failedLogins ?? '–'} failed logins this hour
+          </p>
+          {incidents.error && <p role="alert" className="mt-2 text-[0.8125rem] text-warning-ink">{incidents.error.message}</p>}
+        </div>
+        <Annunciator open={open} now={now} />
+      </section>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <TrafficChart data={hourly.data ?? []} />
         <LiveFeed />
       </div>
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium">Open incidents</h2>
-        {incidents.error ? (
-          <p role="alert" className="text-sm text-crit">{incidents.error.message}</p>
-        ) : open?.length === 0 ? (
-          <p className="text-sm text-muted">Nothing open. New incidents appear here as the analyzer raises them.</p>
+
+      <section aria-labelledby="open-title" className="space-y-3">
+        <h2 id="open-title" className="engraved text-dim">Open incidents</h2>
+        {incidents.isPending ? null : open.length === 0 ? (
+          <p className="text-[0.8125rem] text-dim">Nothing needs you right now. New incidents appear here as the analyzer raises them.</p>
         ) : (
-          <IncidentTable incidents={open ?? []} />
+          <IncidentTable incidents={open} />
         )}
       </section>
     </div>

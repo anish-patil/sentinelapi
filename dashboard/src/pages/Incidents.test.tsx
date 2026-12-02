@@ -10,7 +10,7 @@ test('filters by severity', async () => {
   await screen.findByText(/#17/);
   expect(bodyRows()).toHaveLength(6);
 
-  await userEvent.selectOptions(screen.getByLabelText('Severity'), 'critical');
+  await userEvent.click(screen.getByRole('radio', { name: 'Critical' }));
   expect(bodyRows()).toHaveLength(1);
   expect(bodyRows()[0]).toHaveTextContent('Credential stuffing');
 });
@@ -22,6 +22,6 @@ test('searches by username and shows an empty state', async () => {
   expect(bodyRows()).toHaveLength(1);
   expect(bodyRows()[0]).toHaveTextContent('#16');
 
-  await userEvent.selectOptions(screen.getByLabelText('Status'), 'resolved');
+  await userEvent.click(screen.getByRole('radio', { name: 'Resolved' }));
   expect(screen.getByText('No incidents match these filters.')).toBeInTheDocument();
 });

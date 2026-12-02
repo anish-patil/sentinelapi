@@ -21,6 +21,7 @@ export interface Block {
   value: string;
   reason: string;
   expiresAt: string;
+  ttlSeconds: number;
 }
 
 export interface LiveEvent {

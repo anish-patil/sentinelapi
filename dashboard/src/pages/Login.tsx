@@ -5,7 +5,14 @@ import { useAuth } from '../auth';
 import { Brand } from '../components/Layout';
 import { DEMO_USER } from '../demo';
 import { ApiError } from '../types';
-import { FIELD } from '../ui';
+import { BUTTON_PRIMARY, FIELD } from '../ui';
+
+const TOKEN_SPEC: [string, string][] = [
+  ['Token', 'RS256 JWT'],
+  ['Lifetime', '15 minutes'],
+  ['Stored', 'In memory only'],
+  ['Issuer', 'sentinelapi-auth'],
+];
 
 export default function Login() {
   const { session, login } = useAuth();
@@ -27,38 +34,48 @@ export default function Login() {
     try {
       await login(username, password);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not reach the server. Check that auth-service is running.');
+      setError(err instanceof ApiError ? err.message : 'Couldn’t reach auth-service. Check that it’s running.');
       setPending(false);
     }
   }
 
   return (
-    <div className="grid min-h-dvh place-items-center px-4">
-      <form onSubmit={submit} noValidate className="w-full max-w-sm space-y-5 rounded-xl border border-line bg-panel p-6">
-        <div>
-          <Brand />
-          <h1 className="mt-3 text-xl font-semibold">Sign in to the console</h1>
-          <p className="mt-1 text-sm text-muted">You get a 15-minute RS256 token from auth-service, held in memory only.</p>
-        </div>
-        <label className="block text-sm">
-          <span className="text-muted">Username</span>
-          <input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={FIELD} />
-        </label>
-        <label className="block text-sm">
-          <span className="text-muted">Password</span>
-          <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
-        </label>
-        {error && <p role="alert" className="text-sm text-crit">{error}</p>}
-        <button type="submit" disabled={pending} className="w-full rounded-md bg-accent px-4 py-2 font-medium text-bg disabled:opacity-60">
-          {pending ? 'Signing in…' : 'Sign in'}
-        </button>
+    <div className="grid min-h-dvh place-items-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <Brand />
+        <h1 className="mt-8 text-2xl font-semibold tracking-[-0.01em]">Sign in</h1>
+        <p className="mt-1 text-legend-2">Analyst console for SentinelAPI.</p>
+
+        <form onSubmit={submit} noValidate className="mt-6 space-y-4">
+          <label className="block">
+            <span className="engraved text-dim">Username</span>
+            <input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} className={FIELD} />
+          </label>
+          <label className="block">
+            <span className="engraved text-dim">Password</span>
+            <input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={FIELD} />
+          </label>
+          {error && <p role="alert" className="text-[0.8125rem] text-warning-ink">{error}</p>}
+          <button type="submit" disabled={pending} className={`${BUTTON_PRIMARY} h-10 w-full`}>
+            {pending ? 'Signing in…' : 'Sign in'}
+          </button>
+        </form>
+
+        <dl className="mt-8 grid grid-cols-[5.5rem_minmax(0,1fr)] gap-y-1.5 border-t border-rule pt-4">
+          {TOKEN_SPEC.map(([k, v]) => (
+            <div key={k} className="contents">
+              <dt className="engraved pt-px text-dim">{k}</dt>
+              <dd className="readout text-xs text-legend-2">{v}</dd>
+            </div>
+          ))}
+        </dl>
+
         {DEMO && (
-          <p className="text-xs text-muted">
-            Demo mode runs on sample data. The demo account (<span className="font-mono">analyst</span> /{' '}
-            <span className="font-mono">sentinel-demo</span>) is filled in for you.
+          <p className="mt-6 text-[0.8125rem] text-dim">
+            Demo mode runs on sample data. The demo account, <span className="readout text-legend-2">analyst</span>, is filled in for you.
           </p>
         )}
-      </form>
+      </div>
     </div>
   );
 }

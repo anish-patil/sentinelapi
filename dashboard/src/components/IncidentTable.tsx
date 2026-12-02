@@ -1,37 +1,45 @@
 import { Link } from 'react-router';
 import type { Incident } from '../types';
-import { SeverityBadge, StatusBadge, timeAgo, TYPE_LABEL, useNow } from '../ui';
+import { SEVERITY_EDGE, SeverityLabel, StatusLamp, timeAgo, TYPE_LABEL, useNow } from '../ui';
+
+const TH = 'engraved border-b border-rule px-4 pb-2 font-semibold text-dim';
+const TD = 'border-b border-rule px-4 py-3';
 
 export default function IncidentTable({ incidents }: { incidents: Incident[] }) {
   const now = useNow(30_000);
   return (
-    <div className="overflow-x-auto rounded-xl border border-line">
-      <table className="w-full min-w-[640px] text-left text-sm [&_td]:px-4 [&_td]:py-2.5 [&_th]:px-4 [&_th]:py-2">
-        <thead className="bg-panel text-xs uppercase tracking-wide text-muted">
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[680px] border-separate border-spacing-0 text-left">
+        <thead>
           <tr>
-            <th className="font-medium">Incident</th>
-            <th className="font-medium">Severity</th>
-            <th className="font-medium">Status</th>
-            <th className="font-medium">Source IP</th>
-            <th className="text-right font-medium">Events</th>
-            <th className="font-medium">Last seen</th>
+            <th className={TH}>Incident</th>
+            <th className={TH}>Severity</th>
+            <th className={TH}>Status</th>
+            <th className={TH}>Source</th>
+            <th className={`${TH} text-right`}>Events</th>
+            <th className={TH}>Last seen</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-line">
-          {incidents.map((i) => (
-            <tr key={i.id} className="hover:bg-panel/60">
-              <td>
-                <Link to={`/incidents/${i.id}`} className="font-medium hover:text-accent">
-                  #{i.id} {TYPE_LABEL[i.type]}
-                </Link>
-              </td>
-              <td><SeverityBadge severity={i.severity} /></td>
-              <td><StatusBadge status={i.status} /></td>
-              <td className="font-mono text-xs">{i.sourceIp}</td>
-              <td className="text-right font-mono tabular-nums">{i.eventCount.toLocaleString()}</td>
-              <td className="text-muted">{timeAgo(i.lastSeen, now)}</td>
-            </tr>
-          ))}
+        <tbody>
+          {incidents.map((i) => {
+            const open = i.status === 'open';
+            return (
+              <tr key={i.id} className="transition-colors duration-150 hover:bg-bezel">
+                {/* the hazard edge only burns for live threats; resolved incidents go quiet */}
+                <td className={TD} style={{ borderLeft: `3px solid ${open ? SEVERITY_EDGE[i.severity] : 'var(--color-rule-strong)'}` }}>
+                  <Link to={`/incidents/${i.id}`} className={`font-semibold hover:underline ${open ? 'text-legend' : 'text-legend-2'}`}>
+                    #{i.id} {TYPE_LABEL[i.type]}
+                  </Link>
+                  <p className="readout mt-0.5 text-xs text-dim">{i.username ?? 'several accounts'}</p>
+                </td>
+                <td className={TD}><SeverityLabel severity={i.severity} /></td>
+                <td className={TD}><StatusLamp status={i.status} /></td>
+                <td className={`${TD} readout text-xs text-legend-2`}>{i.sourceIp}</td>
+                <td className={`${TD} readout text-right text-xs text-legend`}>{i.eventCount.toLocaleString()}</td>
+                <td className={`${TD} text-[0.8125rem] text-dim`}>{timeAgo(i.lastSeen, now)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

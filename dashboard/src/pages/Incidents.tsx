@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import IncidentTable from '../components/IncidentTable';
 import type { Incident, Severity } from '../types';
-import { FIELD } from '../ui';
+import { FIELD, Segmented } from '../ui';
 
 export default function Incidents() {
   const { data, isPending, error } = useQuery({ queryKey: ['incidents'], queryFn: api.incidents });
@@ -20,38 +20,39 @@ export default function Incidents() {
   );
 
   return (
-    <div className="space-y-5">
-      <h1 className="text-xl font-semibold">Incidents</h1>
-      <div className="flex flex-wrap gap-3">
-        <label className="text-sm">
-          <span className="text-muted">Severity</span>
-          <select id="severity" value={severity} onChange={(e) => setSeverity(e.target.value as Severity | 'all')} className={FIELD}>
-            <option value="all">All</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-        </label>
-        <label className="text-sm">
-          <span className="text-muted">Status</span>
-          <select id="status" value={status} onChange={(e) => setStatus(e.target.value as Incident['status'] | 'all')} className={FIELD}>
-            <option value="all">All</option>
-            <option value="open">Open</option>
-            <option value="resolved">Resolved</option>
-          </select>
-        </label>
-        <label className="min-w-0 flex-1 text-sm sm:max-w-xs">
-          <span className="text-muted">IP or username</span>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-[-0.01em]">Incidents</h1>
+        <p className="readout mt-1.5 text-xs text-dim">
+          {data ? `${shown.length} of ${data.length} shown` : '–'}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        <Segmented
+          legend="Severity"
+          name="severity"
+          value={severity}
+          onChange={setSeverity}
+          options={[['all', 'All'], ['critical', 'Critical'], ['high', 'High'], ['medium', 'Medium'], ['low', 'Low']]}
+        />
+        <Segmented
+          legend="Status"
+          name="status"
+          value={status}
+          onChange={setStatus}
+          options={[['all', 'All'], ['open', 'Open'], ['resolved', 'Resolved']]}
+        />
+        <label className="w-full sm:w-64">
+          <span className="engraved text-dim">IP or username</span>
           <input id="search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="203.0.113.7" className={FIELD} />
         </label>
       </div>
       {isPending ? (
-        <p className="text-sm text-muted">Loading incidents…</p>
+        <p className="text-[0.8125rem] text-dim">Loading incidents…</p>
       ) : error ? (
-        <p role="alert" className="text-sm text-crit">{error.message}</p>
+        <p role="alert" className="text-[0.8125rem] text-warning-ink">{error.message}</p>
       ) : shown.length === 0 ? (
-        <p className="text-sm text-muted">No incidents match these filters.</p>
+        <p className="text-[0.8125rem] text-dim">No incidents match these filters.</p>
       ) : (
         <IncidentTable incidents={shown} />
       )}

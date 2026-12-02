@@ -43,9 +43,9 @@ let incidentRows: Incident[] = [
 ];
 
 let blockRows: Block[] = [
-  { kind: 'ip', value: '203.0.113.7', reason: 'Credential stuffing (incident #17)', expiresAt: at(46) },
-  { kind: 'jti', value: '5f1c9e2a-7b4d-4c1e-9a0f-3d2b8e6c1a47', reason: 'Token replay (incident #16)', expiresAt: at(6) },
-  { kind: 'ip', value: '198.51.100.77', reason: 'Credential stuffing (incident #13)', expiresAt: at(1120) },
+  { kind: 'ip', value: '203.0.113.7', reason: 'Credential stuffing (incident #17)', expiresAt: at(46), ttlSeconds: 3600 },
+  { kind: 'jti', value: '5f1c9e2a-7b4d-4c1e-9a0f-3d2b8e6c1a47', reason: 'Token replay (incident #16)', expiresAt: at(6), ttlSeconds: 900 },
+  { kind: 'ip', value: '198.51.100.77', reason: 'Credential stuffing (incident #13)', expiresAt: at(1120), ttlSeconds: 86_400 },
 ];
 
 export async function login(username: string, password: string): Promise<LoginResult> {
@@ -84,7 +84,7 @@ export async function unblock(target: Block): Promise<void> {
 export async function revoke(jti: string): Promise<void> {
   await wait();
   if (!blockRows.some((b) => b.kind === 'jti' && b.value === jti))
-    blockRows = [...blockRows, { kind: 'jti', value: jti, reason: 'Revoked by analyst', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString() }];
+    blockRows = [...blockRows, { kind: 'jti', value: jti, reason: 'Revoked by analyst', expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(), ttlSeconds: 900 }];
 }
 
 export async function hourly(): Promise<HourBucket[]> {
@@ -101,21 +101,26 @@ export async function hourly(): Promise<HourBucket[]> {
   });
 }
 
-const users = ['priya.s', 'rahul.k', 'meera.j', 'arjun.m', 'sana.q', 'dev.t'];
+const users = ['priya.s', 'rahul.k', 'meera.j', 'arjun.m', 'sana.q', 'dev.t', 'kabir.n', 'isha.r'];
 const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)];
 let seq = 0;
 
+// Attacks arrive in bursts from one source, so the tape shows what grouping is for.
 export function subscribe(onEvent: (e: LiveEvent) => void): () => void {
+  let burst = { left: 0, ip: '', type: 'LOGIN_FAILURE' as LiveEvent['type'] };
   const timer = setInterval(() => {
-    const attack = Math.random() < 0.35;
+    if (burst.left === 0 && Math.random() < 0.18)
+      burst = { left: 3 + Math.floor(Math.random() * 6), ip: pick(['203.0.113.7', '198.51.100.23', '192.0.2.44']), type: pick(['LOGIN_FAILURE', 'LOGIN_FAILURE', 'REQUEST_BLOCKED', 'TOKEN_REJECTED'] as const) };
+    const attacking = burst.left > 0;
+    if (attacking) burst.left--;
+    seq++;
     onEvent({
-      id: `ev-${++seq}`,
-      type: attack ? pick(['LOGIN_FAILURE', 'LOGIN_FAILURE', 'REQUEST_BLOCKED', 'TOKEN_REJECTED'] as const)
-        : pick(['LOGIN_SUCCESS', 'LOGIN_SUCCESS', 'LOGIN_SUCCESS', 'LOGIN_FAILURE'] as const),
+      id: `ev-${seq}`,
+      type: attacking ? burst.type : pick(['LOGIN_SUCCESS', 'LOGIN_SUCCESS', 'LOGIN_SUCCESS', 'LOGIN_FAILURE'] as const),
       username: pick(users),
-      clientIp: attack ? pick(['203.0.113.7', '198.51.100.23', '192.0.2.44']) : `10.0.${seq % 4}.${10 + ((seq * 37) % 200)}`,
+      clientIp: attacking ? burst.ip : `10.0.${seq % 4}.${10 + ((seq * 37) % 200)}`,
       at: new Date().toISOString(),
     });
-  }, 1800);
+  }, 1400);
   return () => clearInterval(timer);
 }
